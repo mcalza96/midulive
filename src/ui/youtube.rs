@@ -5,7 +5,7 @@ use super::chat::{self as combined, Badge, Chat, Line};
 use super::main_view::MainView;
 use super::twitch::{blocking, lucide, status_box};
 use super::{AppIcon, palette};
-use crate::config::{Destination, Platform, YouTubeAccount};
+use crate::config::{Destination, Platform, YouTubeAccount, store_tokens};
 use crate::i18n::tr;
 use crate::youtube::chat::{self as yt_chat, Event, Status};
 use crate::youtube::{self, api};
@@ -134,13 +134,9 @@ impl YouTube {
                         if this.session != session {
                             return false;
                         }
-                        this.update_main(cx, move |m| match m.config.youtube.as_mut() {
-                            Some(acc) if acc.access_token != access || acc.refresh_token != refresh => {
-                                acc.access_token = access;
-                                acc.refresh_token = refresh;
-                                true
-                            }
-                            _ => false,
+                        this.update_main(cx, move |m| {
+                            let Some(acc) = m.config.youtube.as_mut() else { return false };
+                            store_tokens(&mut acc.access_token, &mut acc.refresh_token, access, refresh)
                         });
                         true
                     })
@@ -364,13 +360,9 @@ impl YouTube {
     pub(super) fn sync_tokens(&self, cx: &mut App) {
         let Some(client) = &self.client else { return };
         let (access, refresh) = client.tokens();
-        self.update_main(cx, move |m| match m.config.youtube.as_mut() {
-            Some(acc) if acc.access_token != access || acc.refresh_token != refresh => {
-                acc.access_token = access;
-                acc.refresh_token = refresh;
-                true
-            }
-            _ => false,
+        self.update_main(cx, move |m| {
+            let Some(acc) = m.config.youtube.as_mut() else { return false };
+            store_tokens(&mut acc.access_token, &mut acc.refresh_token, access, refresh)
         });
     }
 

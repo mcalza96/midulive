@@ -1738,6 +1738,17 @@ pub struct TwitchAccount {
     pub refresh_token: String,
 }
 
+/// Guarda en una cuenta OAuth (YouTube o Twitch) los tokens renovados. Devuelve
+/// `true` si alguno cambió, para escribir la configuración solo en ese caso.
+pub fn store_tokens(slot_access: &mut String, slot_refresh: &mut String, access: String, refresh: String) -> bool {
+    if *slot_access == access && *slot_refresh == refresh {
+        return false;
+    }
+    *slot_access = access;
+    *slot_refresh = refresh;
+    true
+}
+
 /// Preferencias de la ventana que se recuerdan entre sesiones.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
